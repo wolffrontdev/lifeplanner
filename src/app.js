@@ -14,7 +14,7 @@ const M = (title, type, cat, value, date, paid = 'Sim') => ({ title, type, cat, 
 
 function demo() {
   return {
-    name: 'Mariana',
+    name: 'Rayka',
     tasks: [
       T('Estudar inglês', 'Estudos', 'Alta', today, '20:00', 'A fazer'),
       T('Treinar na academia', 'Saúde', 'Média', today, '18:00', 'Em andamento'),
