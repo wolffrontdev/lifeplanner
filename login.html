@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · LifePlanner</title>
+  <link rel="stylesheet" href="/src/login.css">
+</head>
+<body>
+  <main class="login-scene" id="scene">
+    <div class="fireflies" aria-hidden="true"></div>
+    <section class="lamp-area" aria-label="Luminária interativa">
+      <p class="pull-hint" id="hint">Puxe o cordão para acender</p>
+      <div class="lamp">
+        <div class="light-beam" aria-hidden="true"></div>
+        <svg class="lamp-art" viewBox="0 0 360 480" aria-hidden="true">
+          <defs>
+            <linearGradient id="metal" x1="0" x2="1" y1="0" y2=".8">
+              <stop stop-color="#432456"/><stop offset=".42" stop-color="#21102f"/><stop offset="1" stop-color="#12071b"/>
+            </linearGradient>
+            <linearGradient id="stem" x1="0" x2="1">
+              <stop stop-color="#170922"/><stop offset=".5" stop-color="#b85ce6"/><stop offset="1" stop-color="#240f34"/>
+            </linearGradient>
+          </defs>
+          <rect x="176" y="82" width="8" height="367" rx="3" fill="url(#stem)"/>
+          <path d="M124 453 Q128 437 142 437 H218 Q232 437 236 453 Z" fill="url(#metal)" stroke="#774396"/>
+          <ellipse class="bulb" cx="180" cy="83" rx="51" ry="10" fill="#ebb2ff"/>
+          <path d="M102 83 Q105 25 151 21 H209 Q255 25 258 83 Z" fill="url(#metal)" stroke="#774396" stroke-width="2"/>
+          <path d="M103 83 H257" stroke="#b85ce6" stroke-width="2"/>
+        </svg>
+        <button class="cord" id="cord" type="button" aria-label="Acender luminária" aria-pressed="false"><span></span></button>
+      </div>
+    </section>
+    <section class="login-panel" id="login-panel" aria-labelledby="login-title" inert>
+      <div class="panel-inner">
+        <span class="eyebrow">LIFEPLANNER</span>
+        <h1 id="login-title">Bem-vindo de volta</h1>
+        <p class="subtitle">Entre para acessar seu espaço pessoal.</p>
+        <form id="login-form">
+          <label for="username">Nome de usuário</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="username" type="text" placeholder="Seu nome" autocomplete="username"></div>
+          <label for="email">E-mail</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="email" type="email" placeholder="Seu e-mail" autocomplete="email" required></div>
+          <label for="password">Senha</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password" type="password" placeholder="Sua senha" autocomplete="current-password" required></div>
+          <button class="submit" type="submit">Entrar</button>
+        </form>
+        <div class="divider"><span>OU CONTINUE COM</span></div>
+        <div class="providers">
+          <button type="button" data-provider="Google"><b class="google-mark">G</b> Google</button>
+          <button type="button" data-provider="GitHub"><b aria-hidden="true">⌘</b> GitHub</button>
+        </div>
+        <p id="login-message" role="status" class="message"></p>
+        <a class="dashboard-link" href="/dashboard.html">Explorar dashboard</a>
+      </div>
+    </section>
+    <a class="back-link" href="/dashboard.html">← &nbsp; Dashboard</a>
+  </main>
+  <script type="module" src="/src/login.js"></script>
+</body>
+</html>

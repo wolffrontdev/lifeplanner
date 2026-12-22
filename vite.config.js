@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         main: resolve('index.html'),
         dashboard: resolve('dashboard.html'),
+        login: resolve('login.html'),
       },
     },
   },
