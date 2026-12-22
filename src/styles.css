@@ -722,15 +722,16 @@ small {
 
 .cal {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, 58px);
+  justify-content: center;
   gap: var(--gutter-sm);
 }
 
 .cal button {
-  min-width: 0;
-  min-height: 58px;
+  width: 58px;
+  height: 58px;
   padding: 5px;
-  text-align: left;
+  text-align: center;
   background: transparent;
 }
 
@@ -906,6 +907,17 @@ dialog select {
 
   .dashboard-card {
     padding: var(--gutter-lg);
+  }
+
+  .cal {
+    grid-template-columns: repeat(7, 44px);
+    gap: 4px;
+  }
+
+  .cal button {
+    width: 44px;
+    height: 44px;
+    padding: 3px;
   }
 
   .c {
