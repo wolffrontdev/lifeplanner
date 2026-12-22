@@ -245,6 +245,7 @@ ${card('Produtividade em 7 dias', `<div class="cols">${wk.map(([d, v]) => `<div 
 
 function render() {
   $('#nav').innerHTML = Object.keys(P).map((p) => `<button data-a="go" data-i="${p}" class="${p === page ? 'on' : ''}">${p}</button>`).join('');
+  $('#header-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   S.name = esc(S.name).length ? S.name : 'você';
   const html = P[page]();
   $('#main').innerHTML = page === 'Início' ? html.replace(', ' + S.name + '!', ', ' + esc(S.name) + '!') : html;

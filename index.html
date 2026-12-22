@@ -5,12 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>LifePlanner</title>
     <meta name="description" content="Organizador pessoal com tarefas, calendário, finanças, hábitos e metas.">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
     <link rel="stylesheet" href="/src/styles.css">
   </head>
   <body>
-    <div class="app">
-      <nav id="nav" aria-label="Navegação principal"></nav>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <span class="brand-icon material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+          <div>
+            <strong>LifePlanner</strong>
+            <small id="header-date"></small>
+          </div>
+        </div>
+        <nav id="nav" aria-label="Navegação principal"></nav>
+      </header>
       <main id="main"></main>
     </div>
     <button id="add">+ Criar</button>
