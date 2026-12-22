@@ -57,6 +57,7 @@ let sel = today;
 let month = today.slice(0, 7);
 let view = 'Lista';
 let filter = 'Todos';
+let dashboardPeriod = 'mes';
 
 try {
   S = JSON.parse(localStorage.lifeplanner);
@@ -200,22 +201,64 @@ function timeline() {
   return l.map((x) => `<div class="row"><b>${x.time || 'Sem hora'}</b><span>${esc(x.title)}<small>${x.cat}${x.end ? ', até ' + x.end : ''}${next && next.k === x.k && next.i === x.i ? ', próximo compromisso' : ''}</small></span>${acts(x.k, x.i)}</div>`).join('') || empty;
 }
 
+function dashboardData() {
+  const m = money();
+  const periodStart = new Date();
+  periodStart.setDate(1);
+  if (dashboardPeriod === 'trimestre') periodStart.setMonth(periodStart.getMonth() - 2);
+  if (dashboardPeriod === 'ano') periodStart.setMonth(0);
+  const periodTx = S.tx.filter((t) => dashboardPeriod === 'mes'
+    ? t.date.startsWith(today.slice(0, 7))
+    : dashboardPeriod === 'ano'
+      ? t.date.startsWith(today.slice(0, 4))
+      : t.date >= iso(periodStart));
+  const inc = periodTx.filter((t) => t.type === 'Receita').reduce((s, t) => s + +t.value, 0);
+  const out = periodTx.filter((t) => t.type === 'Despesa' && t.paid === 'Sim').reduce((s, t) => s + +t.value, 0);
+  const saved = inc ? Math.round((inc - out) / inc * 100) : 0;
+  const cats = {};
+  S.tx.filter((t) => t.type === 'Despesa' && t.date.startsWith(today.slice(0, 7)) && t.paid === 'Sim').forEach((t) => cats[t.cat] = (cats[t.cat] || 0) + +t.value);
+  const categoryRows = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const months = [-5, -4, -3, -2, -1, 0].map((n) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + n);
+    const mo = iso(d).slice(0, 7);
+    const income = S.tx.filter((t) => t.type === 'Receita' && t.date.startsWith(mo)).reduce((s, t) => s + +t.value, 0);
+    const expense = S.tx.filter((t) => t.type === 'Despesa' && t.paid === 'Sim' && t.date.startsWith(mo)).reduce((s, t) => s + +t.value, 0);
+    return { label: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), income, expense };
+  });
+  const max = Math.max(1, ...months.flatMap((x) => [x.income, x.expense]));
+  return { m, inc, out, saved, categoryRows, months, max, pending: S.tx.filter((t) => t.type === 'Despesa' && t.paid === 'Não') };
+}
+
 const P = {
   'Início'() {
-    const m = money();
-    const td = S.tasks.filter((t) => t.date === today);
-    const dn = td.filter((t) => t.status === 'Concluído').length;
-    const hp = S.habits.length ? Math.round(S.habits.filter((h) => h.days.includes(today)).length / S.habits.length * 100) : 0;
-    const gp = S.goals.length ? Math.round(S.goals.reduce((s, g) => s + pct(g), 0) / S.goals.length) : 0;
-    const nx = S.events.filter((e) => e.date + e.time >= today + new Date().toTimeString().slice(0, 5)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-    const h = new Date().getHours();
-    const wk = [-6, -5, -4, -3, -2, -1, 0].map((n) => [day(n), S.tasks.filter((t) => t.date === day(n) && t.status === 'Concluído').length]);
-    const mx = Math.max(1, ...wk.map((x) => x[1]));
-    return `<h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${S.name}!</h1><p style="margin:-8px 0 14px;color:var(--dim)">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><div class="g">
-${card('Saldo disponível', `<p class="big">${brl(m.bal)}</p><small>Gastos do mês: ${brl(m.out)}</small>`, 's2 lime')}${card('Tarefas de hoje', `<p class="big">${dn} de ${td.length}</p><small>concluídas</small>`)}${card('Próximo compromisso', nx ? `<p class="big">${nx.time}</p><small>${esc(nx.title)}, ${br(nx.date)}</small>` : empty)}
-${card('Hábitos de hoje', `<p class="big">${hp}%</p><div class="bar"><i style="width:${hp}%"></i></div>`, 's2')}${card('Média das metas', `<p class="big">${gp}%</p><div class="bar"><i style="width:${gp}%"></i></div>`, 's2')}
-${card('Produtividade em 7 dias', `<div class="cols">${wk.map(([d, v]) => `<div title="${v} concluídas"><i style="height:${v / mx * 100}px"></i><br>${br(d)}</div>`).join('')}</div>`, 's2')}${card('Gastos por categoria', m.donut, 's2')}${card('Evolução das metas', goals(), 's4')}
-</div>`;
+    const d = dashboardData();
+    const reserve = S.goals[0];
+    const periodLabels = { mes: 'Dezembro', trimestre: 'Trimestre', ano: 'Ano' };
+    const categoryBars = d.categoryRows.map(([name, value], i) => `<div class="category-row"><div><span>${esc(name)}</span><b>${brl(value)}</b></div><div class="category-track"><i class="category-${i}" style="width:${d.out ? Math.round(value / d.out * 100) : 0}%"></i></div></div>`).join('') || empty;
+    const chart = d.months.map((x) => `<div class="cashflow-month"><div class="cashflow-bars"><i class="income" style="height:${x.income / d.max * 100}%"></i><i class="expense" style="height:${x.expense / d.max * 100}%"></i></div><small>${esc(x.label)}</small></div>`).join('');
+    const bills = d.pending.map((t) => {
+      const i = S.tx.indexOf(t);
+      return `<div class="bill-row"><button data-a="paid" data-i="${i}" aria-label="Marcar ${esc(t.title)} como paga">○</button><span>${esc(t.title)}<small>Vence ${br(t.date)} · ${esc(t.cat)}</small></span><b>${brl(t.value)}</b></div>`;
+    }).join('') || empty;
+    const goalCards = S.goals.slice(0, 2).map((g) => `<article class="dashboard-card goal-card"><div><span class="material-symbols-outlined" aria-hidden="true">${g.title.toLowerCase().includes('econom') ? 'savings' : 'flag'}</span><b>${esc(g.title)}</b><em>${pct(g)}%</em></div><small>${brl(g.now)} de ${brl(g.max)}</small><div class="category-track"><i style="width:${pct(g)}%"></i></div></article>`).join('') || empty;
+    return `<section class="finance-dashboard">
+      <div class="dashboard-heading"><div><h1>Dashboard Financeiro</h1><p>Organização financeira, fluxo de caixa e metas · ${new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</p></div><div class="period-selector" role="tablist" aria-label="Período do dashboard">${Object.keys(periodLabels).map((p) => `<button data-a="period" data-i="${p}" class="${p === dashboardPeriod ? 'on' : ''}" role="tab" aria-selected="${p === dashboardPeriod}">${periodLabels[p]}</button>`).join('')}</div></div>
+      <div class="finance-top-grid">
+        <article class="dashboard-hero"><div><h2>Saldo disponível</h2><span>${d.saved}% poupado</span></div><p>${brl(d.m.bal)}</p><small>Gastos do período: ${brl(d.out)}</small></article>
+        <div class="finance-kpis"><article class="dashboard-card"><small><span class="material-symbols-outlined success" aria-hidden="true">arrow_downward</span>Entradas</small><p>${brl(d.inc)}</p><em>Renda do período</em></article><article class="dashboard-card"><small><span class="material-symbols-outlined error" aria-hidden="true">arrow_upward</span>Saídas</small><p>${brl(d.out)}</p><em>${d.inc ? Math.round(d.out / d.inc * 100) : 0}% usado</em></article></div>
+        <article class="dashboard-card reserve-card"><div><small>Reserva de emergência</small><span class="material-symbols-outlined" aria-hidden="true">savings</span></div><p>${brl(reserve?.now || 0)}</p><div class="category-track"><i style="width:${reserve ? pct(reserve) : 0}%"></i></div><em>${reserve ? pct(reserve) : 0}% de ${brl(reserve?.max || 0)}</em></article>
+      </div>
+      <div class="finance-middle-grid">
+        <article class="dashboard-card cashflow-card"><div class="dashboard-card-heading"><div><h2>Fluxo de caixa mensal</h2><p>Entradas e saídas nos últimos 6 meses</p></div><div class="chart-legend"><span><i class="income"></i>Entradas</span><span><i class="expense"></i>Saídas</span></div></div><div class="cashflow-chart">${chart}</div></article>
+        <article class="dashboard-card"><div class="dashboard-card-heading"><h2>Orçamento por categoria</h2><span>${d.inc ? Math.round(d.out / d.inc * 100) : 0}% usado</span></div>${categoryBars}</article>
+      </div>
+      <div class="finance-bottom-grid">
+        <article class="dashboard-card"><div class="dashboard-card-heading"><h2>Contas a pagar</h2><span>${d.pending.length} pendentes</span></div>${bills}</article>
+        <article class="dashboard-card"><h2>Caixinhas e metas</h2>${goalCards}</article>
+      </div>
+    </section>`;
   },
   Planner() {
     const l = S.tasks.filter((t) => filter === 'Todos' || t.status === filter);
@@ -271,6 +314,9 @@ document.onclick = (e) => {
   if (a === 'go') {
     page = i;
     render();
+  } else if (a === 'period') {
+    dashboardPeriod = i;
+    render();
   } else if (a === 'close') $('#dlg').close();
   else if (a === 'new') {
     $('#dlg').close();
@@ -288,6 +334,9 @@ document.onclick = (e) => {
   } else if (a === 'habit') {
     const h = S.habits[i];
     h.days = h.days.includes(today) ? h.days.filter((d) => d !== today) : [...h.days, today];
+    save();
+  } else if (a === 'paid') {
+    S.tx[i].paid = S.tx[i].paid === 'Sim' ? 'Não' : 'Sim';
     save();
   } else if (a === 'view') {
     view = view === 'Lista' ? 'Quadro' : 'Lista';
