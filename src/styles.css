@@ -958,6 +958,41 @@ dialog select {
   }
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .dashboard-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .period-selector {
+    align-self: flex-start;
+  }
+
+  .finance-top-grid,
+  .finance-middle-grid,
+  .finance-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-hero,
+  .finance-kpis,
+  .reserve-card,
+  .cashflow-card,
+  .finance-middle-grid > .dashboard-card:last-child,
+  .finance-bottom-grid > .dashboard-card:first-child,
+  .finance-bottom-grid > .dashboard-card:last-child {
+    grid-column: 1;
+  }
+
+  .finance-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-card-heading {
+    flex-wrap: wrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
