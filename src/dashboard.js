@@ -70,6 +70,7 @@ let month = today.slice(0, 7);
 let view = 'Lista';
 let filter = 'Todos';
 let dashboardPeriod = 'mes';
+let mfaFactors = null;
 
 async function save(msg) {
   try {
@@ -127,10 +128,38 @@ const F = {
   ]],
 };
 
+const CREATE_TYPES = {
+  tasks: { icon: 'task_alt', label: 'Tarefa' },
+  events: { icon: 'event', label: 'Evento' },
+  tx: { icon: 'swap_horiz', label: 'Movimentação' },
+  habits: { icon: 'repeat', label: 'Hábito' },
+  goals: { icon: 'flag', label: 'Meta' },
+};
+
+function openCreatePopup() {
+  const d = $('#dlg');
+  d.className = 'create-dialog';
+  d.innerHTML = `<div class="create-popup">
+    <div class="create-popup-heading">
+      <div><span>Adicionar ao planner</span><h2>Criar novo</h2></div>
+      <button type="button" data-a="close" aria-label="Fechar">✕</button>
+    </div>
+    <div class="create-grid">${Object.keys(F).map((k) => {
+      const type = CREATE_TYPES[k];
+      return `<button type="button" data-a="new" data-k="${k}" class="create-option">
+        <span class="material-symbols-outlined" aria-hidden="true">${type.icon}</span>
+        <b>${type.label}</b>
+      </button>`;
+    }).join('')}</div>
+  </div>`;
+  if (!d.open) d.showModal();
+}
+
 function form(k, i) {
   const d = $('#dlg');
+  d.className = '';
   const o = i >= 0 ? S[k][i] : {};
-  d.innerHTML = `<form><h2>${i >= 0 ? 'Editar' : 'Criar'} ${F[k][0]}</h2>${F[k][1].map(([n, l, t]) => `<label>${l}${Array.isArray(t) ? `<select name="${n}">${t.map((v) => `<option ${o[n] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : `<input name="${n}" type="${t || 'text'}" ${t === 'number' ? 'min="0" step="0.01"' : ''} ${['title', 'value', 'max'].includes(n) || n === 'date' && k !== 'goals' ? 'required' : ''} value="${esc(o[n] ?? (n === 'date' ? sel : ''))}">`}</label>`).join('')}<button class="pri">Salvar</button> <button type="button" data-a="close">Cancelar</button></form>`;
+  d.innerHTML = `<form><div class="form-heading">${i < 0 ? '<button type="button" data-a="back-create" aria-label="Voltar às opções"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Voltar</button>' : ''}<h2>${i >= 0 ? 'Editar' : 'Criar'} ${F[k][0]}</h2></div>${F[k][1].map(([n, l, t]) => `<label>${l}${Array.isArray(t) ? `<select name="${n}">${t.map((v) => `<option ${o[n] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : `<input name="${n}" type="${t || 'text'}" ${t === 'number' ? 'min="0" step="0.01"' : ''} ${['title', 'value', 'max'].includes(n) || n === 'date' && k !== 'goals' ? 'required' : ''} value="${esc(o[n] ?? (n === 'date' ? sel : ''))}">`}</label>`).join('')}<div class="form-actions"><button class="pri">Salvar</button> <button type="button" data-a="close">Cancelar</button></div></form>`;
   d.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
@@ -244,6 +273,27 @@ function dashboardData() {
   return { m, inc, out, saved, categoryRows, months, max, pending: S.tx.filter((t) => t.type === 'Despesa' && t.paid === 'Não') };
 }
 
+function mfaSection() {
+  if (mfaFactors === null) return '<p>Carregando autenticação em duas etapas...</p>';
+  const enabled = mfaFactors.some(factor => factor.status === 'verified');
+  return enabled
+    ? '<p>A autenticação em duas etapas está ativada.</p><button data-a="mfa-disable">Desativar A2F</button>'
+    : '<p>A autenticação em duas etapas é opcional. Ative-a para proteger sua conta com um aplicativo autenticador.</p><button data-a="mfa-enroll">Ativar A2F</button>';
+}
+
+async function loadMfaStatus() {
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) {
+    mfaFactors = [];
+    const section = $('#mfa-section');
+    if (section) section.innerHTML = `<p>Não foi possível verificar a A2F: ${esc(error.message)}</p>`;
+    return;
+  }
+  mfaFactors = data.totp;
+  const section = $('#mfa-section');
+  if (section) section.innerHTML = mfaSection();
+}
+
 const P = {
   'Início'() {
     const m = money();
@@ -307,7 +357,7 @@ const P = {
     return `<h1>Metas</h1><div class="c">${goals(1)}</div>`;
   },
   Ajustes() {
-    return `<h1>Ajustes</h1><div class="c"><p><label>Seu nome <input id="name" value="${esc(S.name)}"></label></p><br><button data-a="theme">Alternar tema claro ou escuro</button> <button data-a="clear">Apagar todos os dados</button> <button data-a="demo">Restaurar demonstração</button> <button data-a="logout">Sair da conta</button></div>`;
+    return `<h1>Ajustes</h1><div class="c"><p><label>Seu nome <input id="name" value="${esc(S.name)}"></label></p><br><button data-a="theme">Alternar tema claro ou escuro</button> <button data-a="clear">Apagar todos os dados</button> <button data-a="demo">Restaurar demonstração</button> <button data-a="logout">Sair da conta</button></div><section class="c"><h2>Autenticação em duas etapas</h2><div id="mfa-section">${mfaSection()}</div></section>`;
   },
 };
 
@@ -317,15 +367,14 @@ function render() {
   S.name = esc(S.name).length ? S.name : 'você';
   const html = P[page]();
   $('#main').innerHTML = page === 'Início' ? html.replace(', ' + S.name + '!', ', ' + esc(S.name) + '!') : html;
+  if (page === 'Ajustes') loadMfaStatus();
 }
 
 document.onclick = async (e) => {
   const b = e.target.closest('[data-a]');
   if (!b) {
     if (e.target.closest('#add')) {
-      const d = $('#dlg');
-      d.innerHTML = '<h2>O que você quer criar?</h2>' + Object.keys(F).map((k) => `<button data-a="new" data-k="${k}">${F[k][0]}</button> `).join('') + '<button data-a="close">Cancelar</button>';
-      d.showModal();
+      openCreatePopup();
     }
     return;
   }
@@ -343,6 +392,7 @@ document.onclick = async (e) => {
     dashboardPeriod = i;
     render();
   } else if (a === 'close') $('#dlg').close();
+  else if (a === 'back-create') openCreatePopup();
   else if (a === 'new') {
     $('#dlg').close();
     form(k, -1);
@@ -387,6 +437,57 @@ document.onclick = async (e) => {
     if (confirmar()) {
       S = demo();
       await save('Demonstração restaurada');
+    }
+  } else if (a === 'mfa-enroll') {
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'LifePlanner',
+    });
+    if (error) {
+      $('#toast').textContent = `Não foi possível ativar a A2F: ${error.message}`;
+      return;
+    }
+    const d = $('#dlg');
+    d.className = '';
+    d.innerHTML = `<form><h2>Ativar autenticação em duas etapas</h2><p>Escaneie o QR code no aplicativo autenticador.</p><img class="mfa-qr" src="${esc(data.totp.qr_code)}" alt="QR code para autenticação em duas etapas"><p>Ou use esta chave: <code>${esc(data.totp.secret)}</code></p><label>Código de seis dígitos<input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button class="pri">Confirmar</button> <button type="button" data-a="close">Cancelar</button></form>`;
+    d.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const code = new FormData(e.target).get('code');
+      const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+        factorId: data.id,
+      });
+      if (challengeError) {
+        $('#toast').textContent = `Não foi possível iniciar a A2F: ${challengeError.message}`;
+        return;
+      }
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: data.id,
+        challengeId: challengeData.id,
+        code,
+      });
+      if (verifyError) {
+        $('#toast').textContent = 'Código inválido. Tente novamente.';
+        return;
+      }
+      d.close();
+      await loadMfaStatus();
+      $('#toast').textContent = 'A2F ativada';
+    };
+    d.showModal();
+  } else if (a === 'mfa-disable') {
+    if (confirmar()) {
+      const factor = mfaFactors?.find(item => item.status === 'verified');
+      if (!factor) {
+        $('#toast').textContent = 'Nenhum fator A2F ativo foi encontrado.';
+        return;
+      }
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+      if (error) {
+        $('#toast').textContent = `Não foi possível desativar a A2F: ${error.message}`;
+        return;
+      }
+      await loadMfaStatus();
+      $('#toast').textContent = 'A2F desativada';
     }
   } else if (a === 'logout') {
     try {
