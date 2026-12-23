@@ -1,4 +1,6 @@
 import { initSidebar, renderSidebar } from './sidebar.js';
+import { loadState, signOut, syncState } from './data.js';
+import { supabase } from './supabase.js';
 
 const $ = (s) => document.querySelector(s);
 const iso = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -53,7 +55,15 @@ function demo() {
   };
 }
 
-let S;
+let S = {
+  name: 'você',
+  theme: null,
+  tasks: [],
+  events: [],
+  tx: [],
+  habits: [],
+  goals: [],
+};
 let page = 'Início';
 let sel = today;
 let month = today.slice(0, 7);
@@ -61,24 +71,25 @@ let view = 'Lista';
 let filter = 'Todos';
 let dashboardPeriod = 'mes';
 
-try {
-  S = JSON.parse(localStorage.lifeplanner);
-} catch (e) {
-  S = null;
-}
-S = S || demo();
-
-function save(msg) {
+async function save(msg) {
   try {
-    localStorage.lifeplanner = JSON.stringify(S);
-  } catch (e) {
-    msg = 'Não foi possível salvar neste navegador';
-  }
-  render();
-  if (msg) {
-    $('#toast').textContent = msg;
-    clearTimeout(save.t);
-    save.t = setTimeout(() => $('#toast').textContent = '', 2200);
+    await syncState(S);
+    render();
+    if (msg) {
+      $('#toast').textContent = msg;
+      clearTimeout(save.t);
+      save.t = setTimeout(() => $('#toast').textContent = '', 2200);
+    }
+    return true;
+  } catch (error) {
+    $('#toast').textContent = `Não foi possível salvar: ${error.message}`;
+    try {
+      S = await loadState(demo);
+      render();
+    } catch (loadError) {
+      $('#toast').textContent = `Não foi possível carregar os dados: ${loadError.message}`;
+    }
+    return false;
   }
 }
 
@@ -120,7 +131,7 @@ function form(k, i) {
   const d = $('#dlg');
   const o = i >= 0 ? S[k][i] : {};
   d.innerHTML = `<form><h2>${i >= 0 ? 'Editar' : 'Criar'} ${F[k][0]}</h2>${F[k][1].map(([n, l, t]) => `<label>${l}${Array.isArray(t) ? `<select name="${n}">${t.map((v) => `<option ${o[n] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : `<input name="${n}" type="${t || 'text'}" ${t === 'number' ? 'min="0" step="0.01"' : ''} ${['title', 'value', 'max'].includes(n) || n === 'date' && k !== 'goals' ? 'required' : ''} value="${esc(o[n] ?? (n === 'date' ? sel : ''))}">`}</label>`).join('')}<button class="pri">Salvar</button> <button type="button" data-a="close">Cancelar</button></form>`;
-  d.querySelector('form').onsubmit = (e) => {
+  d.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
     if (!v.title.trim()) {
@@ -131,8 +142,8 @@ function form(k, i) {
     const n = { ...o, ...v };
     if (k === 'habits') n.days = o.days || [];
     i >= 0 ? S[k][i] = n : S[k].push(n);
-    d.close();
-    save('Salvo');
+    const saved = await save('Salvo');
+    if (saved) d.close();
   };
   d.showModal();
 }
@@ -296,7 +307,7 @@ const P = {
     return `<h1>Metas</h1><div class="c">${goals(1)}</div>`;
   },
   Ajustes() {
-    return `<h1>Ajustes</h1><div class="c"><p><label>Seu nome <input id="name" value="${esc(S.name)}"></label></p><br><button data-a="theme">Alternar tema claro ou escuro</button> <button data-a="clear">Apagar todos os dados</button> <button data-a="demo">Restaurar demonstração</button></div>`;
+    return `<h1>Ajustes</h1><div class="c"><p><label>Seu nome <input id="name" value="${esc(S.name)}"></label></p><br><button data-a="theme">Alternar tema claro ou escuro</button> <button data-a="clear">Apagar todos os dados</button> <button data-a="demo">Restaurar demonstração</button> <button data-a="logout">Sair da conta</button></div>`;
   },
 };
 
@@ -308,7 +319,7 @@ function render() {
   $('#main').innerHTML = page === 'Início' ? html.replace(', ' + S.name + '!', ', ' + esc(S.name) + '!') : html;
 }
 
-document.onclick = (e) => {
+document.onclick = async (e) => {
   const b = e.target.closest('[data-a]');
   if (!b) {
     if (e.target.closest('#add')) {
@@ -339,19 +350,19 @@ document.onclick = (e) => {
   else if (a === 'del') {
     if (confirmar()) {
       S[k].splice(i, 1);
-      save('Excluído');
+      await save('Excluído');
     }
   } else if (a === 'done') {
     const t = S.tasks[i];
     t.status = t.status === 'Concluído' ? 'A fazer' : 'Concluído';
-    save();
+    await save();
   } else if (a === 'habit') {
     const h = S.habits[i];
     h.days = h.days.includes(today) ? h.days.filter((d) => d !== today) : [...h.days, today];
-    save();
+    await save();
   } else if (a === 'paid') {
     S.tx[i].paid = S.tx[i].paid === 'Sim' ? 'Não' : 'Sim';
-    save();
+    await save();
   } else if (a === 'view') {
     view = view === 'Lista' ? 'Quadro' : 'Lista';
     render();
@@ -366,21 +377,28 @@ document.onclick = (e) => {
     const r = document.documentElement;
     const dark = r.dataset.theme !== 'light';
     r.dataset.theme = S.theme = dark ? 'light' : 'dark';
-    save();
+    await save();
   } else if (a === 'clear') {
     if (confirmar()) {
       S = { name: S.name, theme: S.theme, tasks: [], events: [], tx: [], habits: [], goals: [] };
-      save('Dados apagados');
+      await save('Dados apagados');
     }
   } else if (a === 'demo') {
     if (confirmar()) {
       S = demo();
-      save('Demonstração restaurada');
+      await save('Demonstração restaurada');
+    }
+  } else if (a === 'logout') {
+    try {
+      await signOut();
+      location.replace('/login.html');
+    } catch (error) {
+      $('#toast').textContent = `Não foi possível sair: ${error.message}`;
     }
   }
 };
 
-document.onchange = (e) => {
+document.onchange = async (e) => {
   const { id, value } = e.target;
   if (id === 'filter') {
     filter = value;
@@ -392,10 +410,29 @@ document.onchange = (e) => {
   }
   if (id === 'name') {
     S.name = value.trim() || 'você';
-    save('Salvo');
+    await save('Salvo');
   }
 };
 
-if (S.theme) document.documentElement.dataset.theme = S.theme;
-initSidebar();
-render();
+async function boot() {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      location.replace('/login.html');
+      return;
+    }
+    S = await loadState(demo);
+    if (S.theme) document.documentElement.dataset.theme = S.theme;
+    initSidebar();
+    render();
+  } catch (error) {
+    $('#main').innerHTML = `<section class="c"><h1>Não foi possível abrir o LifePlanner</h1><p>${esc(error.message)}</p><a href="/login.html">Voltar para o login</a></section>`;
+  }
+}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (!session) location.replace('/login.html');
+});
+
+boot();

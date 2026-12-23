@@ -1,6 +1,13 @@
+import { supabase } from './supabase.js';
+
 const scene = document.querySelector('#scene');
 const cord = document.querySelector('#cord');
 const panel = document.querySelector('#login-panel');
+const form = document.querySelector('#login-form');
+const emailInput = document.querySelector('#email');
+const passwordInput = document.querySelector('#password');
+const submitButton = form.querySelector('button[type="submit"]');
+const message = document.querySelector('#login-message');
 let startY = null;
 let dragged = false;
 
@@ -41,13 +48,47 @@ cord.addEventListener('click', e => {
   dragged = false;
   toggleLamp();
 });
-document.querySelector('#login-form').addEventListener('submit', e => {
+
+form.addEventListener('submit', async e => {
   e.preventDefault();
-  document.querySelector('#login-message').textContent = 'Tela de demonstração. O acesso por conta ainda não está conectado.';
-  document.querySelector('#password').value = '';
+  const email = emailInput.value.trim();
+  submitButton.disabled = true;
+  message.textContent = 'Entrando...';
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password: passwordInput.value,
+  });
+  if (error) {
+    if (error.status === 429 || error.message.toLowerCase().includes('too many')) {
+      message.textContent = 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.';
+    } else {
+      message.textContent = 'E-mail ou senha incorretos.';
+    }
+    passwordInput.value = '';
+    submitButton.disabled = false;
+    return;
+  }
+  location.replace('/');
 });
+
 document.querySelectorAll('[data-provider]').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelector('#login-message').textContent = `A opção ${button.dataset.provider} está disponível apenas como prévia visual.`;
+  button.addEventListener('click', async () => {
+    const provider = button.dataset.provider.toLowerCase();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${location.origin}/` },
+    });
+    if (error) message.textContent = `Não foi possível entrar com ${button.dataset.provider}: ${error.message}`;
   });
 });
+
+async function boot() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    message.textContent = `Não foi possível verificar sua sessão: ${error.message}`;
+    return;
+  }
+  if (data.session) location.replace('/');
+}
+
+boot();
