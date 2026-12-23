@@ -6,7 +6,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve('index.html'),
-        dashboard: resolve('dashboard.html'),
         login: resolve('login.html'),
       },
     },

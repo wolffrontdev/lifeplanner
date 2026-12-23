@@ -3,33 +3,49 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>LifePlanner</title>
-    <meta name="description" content="Organizador pessoal com tarefas, calendário, finanças, hábitos e metas.">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap">
+    <meta name="description" content="Painel pessoal do LifePlanner">
+    <title>LifePlanner · Dashboard</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
     <link rel="stylesheet" href="/src/styles.css">
+    <link rel="stylesheet" href="/src/dashboard.css">
+    <link rel="stylesheet" href="/src/sidebar.css">
+    <link rel="stylesheet" href="/src/stitch-theme.css">
   </head>
   <body>
     <div class="app-shell">
+      <div class="mobile-bar">
+        <button id="mobile-menu" aria-label="Abrir navegação" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
+        <strong>LifePlanner</strong>
+        <button id="mobile-search" aria-label="Buscar seção"><span class="material-symbols-outlined" aria-hidden="true">search</span></button>
+        <button id="mobile-add" aria-label="Criar"><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+      </div>
+      <button id="sidebar-backdrop" aria-label="Fechar navegação" tabindex="-1"></button>
       <header class="app-header">
-        <div class="brand">
+        <div class="side-head"><div class="brand">
           <span class="brand-icon material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-          <div>
-            <strong>LifePlanner</strong>
-            <small id="header-date"></small>
-          </div>
-        </div>
+          <div><strong>LifePlanner</strong><small id="header-date"></small></div>
+        </div><button id="sidebar-toggle" aria-label="Recolher barra lateral" aria-expanded="true"><span class="side-icon material-symbols-outlined" aria-hidden="true">chevron_left</span></button></div>
+        <button id="sidebar-search" class="side-search" aria-label="Buscar seção">
+          <span class="side-icon material-symbols-outlined" aria-hidden="true">search</span>
+          <span class="side-text">Buscar no planner</span><kbd>Ctrl K</kbd>
+        </button>
         <nav id="nav" aria-label="Navegação principal"></nav>
-        <a href="/dashboard.html" style="color:inherit;text-decoration:underline;font-size:13px">Novo dashboard</a>
-        <a href="/login.html" style="color:inherit;text-decoration:underline;font-size:13px">Tela de login</a>
-        <button id="add">+ Criar</button>
+        <button id="add" aria-label="Criar"><span aria-hidden="true">＋</span> <span class="add-label">Criar</span></button>
+        <div class="side-footer"><button data-a="go" data-i="Ajustes" aria-label="Abrir ajustes">
+          <span class="side-avatar material-symbols-outlined" aria-hidden="true">person</span>
+          <span class="side-profile-text"><b id="side-user-name"></b><small>Perfil pessoal</small></span>
+        </button></div>
       </header>
       <main id="main"></main>
     </div>
     <dialog id="dlg"></dialog>
+    <dialog id="sidebar-search-dialog" aria-label="Buscar seção">
+      <div class="search-heading"><h2>Buscar seção</h2><button id="close-sidebar-search" aria-label="Fechar busca">✕</button></div>
+      <input type="search" placeholder="Digite o nome de uma seção" aria-label="Nome da seção" autocomplete="off">
+      <div id="sidebar-results"></div>
+    </dialog>
     <div id="toast" role="status"></div>
-    <script type="module" src="/src/app.js"></script>
+    <script type="module" src="/src/dashboard.js"></script>
   </body>
 </html>

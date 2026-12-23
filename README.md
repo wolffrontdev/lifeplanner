@@ -4,9 +4,11 @@ Organizador pessoal responsivo para tarefas, calendário, finanças, hábitos e 
 
 ## Estrutura
 
-- `index.html`: estrutura inicial da página.
-- `src/app.js`: lógica e renderização da aplicação.
-- `src/styles.css`: tema, layout e componentes visuais.
+- `index.html`: página principal do Dashboard.
+- `src/dashboard.js`: lógica e renderização do Dashboard.
+- `src/styles.css`: tema base e componentes visuais.
+- `src/dashboard.css`: estilos específicos do Dashboard.
+- `src/sidebar.css`: estilos da navegação lateral.
 - `package.json`: scripts e dependências de desenvolvimento.
 
 ## Executar
