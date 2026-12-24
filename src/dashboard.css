@@ -279,8 +279,10 @@ dialog.create-dialog {
   font-size: 23px;
 }
 .create-option b {
+  min-width: 0;
   font-size: 14px;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 :root[data-theme="light"] dialog.create-dialog {
   border-color: #d2b2e3;
@@ -328,6 +330,22 @@ dialog.create-dialog {
   .wallet-grid small { font-size: 10px; }
   .spectra-task em { display: none; }
   .create-popup { padding: 18px; }
+  .create-grid { gap: 8px; }
+  .create-option {
+    gap: 9px;
+    min-height: 68px;
+    padding: 11px;
+  }
+  .create-option .material-symbols-outlined {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 21px;
+  }
+  .create-option b {
+    font-size: 12px;
+    line-height: 1.15;
+  }
   .guest-access {
     grid-template-columns: auto 1fr;
     margin: 16px auto;
