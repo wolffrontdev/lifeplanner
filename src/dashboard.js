@@ -13,47 +13,6 @@ const today = day(0);
 const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const br = (s) => s ? s.split('-').reverse().slice(0, 2).join('/') : '';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const T = (title, cat, pri, date, time, status) => ({ title, cat, pri, date, time, status });
-const M = (title, type, cat, value, date, paid = 'Sim') => ({ title, type, cat, value, date, paid });
-
-function demo() {
-  return {
-    name: 'Rayka',
-    tasks: [
-      T('Estudar inglês', 'Estudos', 'Alta', today, '20:00', 'A fazer'),
-      T('Treinar na academia', 'Saúde', 'Média', today, '18:00', 'Em andamento'),
-      T('Tomar café', 'Pessoal', 'Baixa', today, '07:00', 'Concluído'),
-      T('Pagar internet', 'Finanças', 'Alta', day(1), '', 'A fazer'),
-      T('Organizar o quarto', 'Pessoal', 'Baixa', day(5), '', 'A fazer'),
-      T('Enviar relatório', 'Trabalho', 'Alta', day(-1), '10:00', 'Concluído'),
-    ],
-    events: [
-      { title: 'Reunião de trabalho', cat: 'Trabalho', date: today, time: '14:00', end: '15:00' },
-      { title: 'Consulta médica', cat: 'Saúde', date: day(2), time: '09:00', end: '10:00' },
-      { title: 'Jantar em família', cat: 'Pessoal', date: day(4), time: '19:00', end: '21:00' },
-    ],
-    tx: [
-      M('Salário', 'Receita', 'Salário', 5000, today),
-      M('Aluguel', 'Despesa', 'Moradia', 1500, today),
-      M('Mercado', 'Despesa', 'Alimentação', 700, today),
-      M('Combustível', 'Despesa', 'Transporte', 300, today),
-      M('Cinema e passeios', 'Despesa', 'Lazer', 400, today),
-      M('Farmácia', 'Despesa', 'Saúde', 250, today),
-      M('Internet', 'Despesa', 'Moradia', 120, day(1), 'Não'),
-      M('Salário anterior', 'Receita', 'Salário', 5000, day(-30)),
-      M('Gastos anteriores', 'Despesa', 'Moradia', 3400, day(-30)),
-    ],
-    habits: ['Beber 2 L de água', 'Ler 20 minutos', 'Fazer exercícios', 'Dormir 8 horas', 'Estudar 30 minutos'].map((title, i) => ({
-      title,
-      days: Array.from({ length: 20 }, (_, k) => day(-k)).filter((_, k) => (k + i) % (i + 3) !== 2 && !(k === 0 && i > 2)),
-    })),
-    goals: [
-      { title: 'Economizar R$ 10.000', desc: 'Reserva de emergência', date: '2027-12-31', now: 4500, max: 10000 },
-      { title: 'Ler 12 livros', desc: 'No ano', date: '2027-12-31', now: 5, max: 12 },
-      { title: 'Curso de inglês', desc: 'Nível intermediário', date: '2027-06-30', now: 70, max: 100 },
-    ],
-  };
-}
 
 let S = {
   name: 'você',
@@ -71,6 +30,7 @@ let view = 'Lista';
 let filter = 'Todos';
 let dashboardPeriod = 'mes';
 let mfaFactors = null;
+let accountEmail = '';
 
 async function save(msg) {
   try {
@@ -85,7 +45,7 @@ async function save(msg) {
   } catch (error) {
     $('#toast').textContent = `Não foi possível salvar: ${error.message}`;
     try {
-      S = await loadState(demo);
+      S = await loadState();
       render();
     } catch (loadError) {
       $('#toast').textContent = `Não foi possível carregar os dados: ${loadError.message}`;
@@ -357,7 +317,49 @@ const P = {
     return `<h1>Metas</h1><div class="c">${goals(1)}</div>`;
   },
   Ajustes() {
-    return `<h1>Ajustes</h1><div class="c"><p><label>Seu nome <input id="name" value="${esc(S.name)}"></label></p><br><button data-a="theme">Alternar tema claro ou escuro</button> <button data-a="clear">Apagar todos os dados</button> <button data-a="demo">Restaurar demonstração</button> <button data-a="logout">Sair da conta</button></div><section class="c"><h2>Autenticação em duas etapas</h2><div id="mfa-section">${mfaSection()}</div></section>`;
+    const initials = (S.name || 'Você').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+    const counts = [['Tarefas', S.tasks.length, 'task_alt'], ['Eventos', S.events.length, 'event'], ['Hábitos', S.habits.length, 'repeat'], ['Metas', S.goals.length, 'flag']];
+    const activeTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const sidebarCompact = document.body.classList.contains('sidebar-compact');
+    return `<section class="settings-page">
+      <div class="settings-intro"><div><span class="settings-eyebrow">PREFERÊNCIAS DO PLANNER</span><h1>Ajustes</h1><p>Personalize seu espaço e cuide dos seus dados.</p></div><span class="settings-intro-icon material-symbols-outlined" aria-hidden="true">settings</span></div>
+      <div class="settings-layout">
+        <div class="settings-column">
+          <section class="settings-card settings-profile">
+            <div class="settings-card-heading"><span class="settings-card-icon"><span class="material-symbols-outlined" aria-hidden="true">person</span></span><div><h2>Você</h2><p>Seu perfil e acesso à conta.</p></div></div>
+            <div class="settings-avatar-row"><span class="settings-avatar">${esc(initials || 'V')}</span><div><b>${esc(S.name || 'Você')}</b><small>Perfil pessoal</small></div><span class="settings-account-pill">Conta ativa</span></div>
+            <label class="settings-field" for="settings-name"><span><b>Nome</b><small>Usado na saudação do painel</small></span><input id="settings-name" value="${esc(S.name)}" maxlength="60" autocomplete="name"></label>
+            <div class="settings-field"><span><b>E-mail</b><small>Conta conectada</small></span><span class="settings-value">${esc(accountEmail || 'E-mail não disponível')}</span></div>
+            <div class="settings-security"><div><span class="material-symbols-outlined" aria-hidden="true">verified_user</span><span><b>Autenticação em duas etapas</b><small>Proteja o acesso à sua conta.</small></span></div><div id="mfa-section">${mfaSection()}</div></div>
+          </section>
+          <section class="settings-card settings-data-card">
+            <div class="settings-card-heading"><span class="settings-card-icon"><span class="material-symbols-outlined" aria-hidden="true">database</span></span><div><h2>Seus dados</h2><p>Faça uma cópia ou restaure o planner.</p></div></div>
+            <p class="settings-data-note"><span class="material-symbols-outlined" aria-hidden="true">info</span> O backup reúne tarefas, eventos, finanças, hábitos e metas em um arquivo JSON.</p>
+            <div class="settings-action-row"><div><b>Backup</b><small>Salve uma cópia dos seus dados.</small></div><button type="button" class="settings-secondary-button" data-a="export-data"><span class="material-symbols-outlined" aria-hidden="true">download</span> Exportar</button></div>
+            <div class="settings-action-row"><div><b>Restaurar backup</b><small>Carregue um arquivo exportado pelo LifePlanner.</small></div><button type="button" class="settings-secondary-button" data-a="import-data"><span class="material-symbols-outlined" aria-hidden="true">upload</span> Importar</button><input id="settings-import-file" type="file" accept="application/json,.json" hidden></div>
+            <div class="settings-danger-actions"><button type="button" data-a="clear"><span class="material-symbols-outlined" aria-hidden="true">delete_outline</span>Apagar dados</button></div>
+            <button type="button" class="settings-signout" data-a="logout"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Sair da conta</button>
+          </section>
+        </div>
+        <div class="settings-column">
+          <section class="settings-card">
+            <div class="settings-card-heading"><span class="settings-card-icon"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span></span><div><h2>Seu planner</h2><p>Um resumo do que você acompanha.</p></div></div>
+            <div class="settings-count-grid">${counts.map(([label, count, icon]) => `<div class="settings-count"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><b>${count}</b><small>${label}</small></div>`).join('')}</div>
+            <div class="settings-info-row"><span><b>Moeda</b><small>Usada nos registros financeiros</small></span><span class="settings-value">R$ · BRL</span></div>
+            <div class="settings-info-row"><span><b>Conta conectada</b><small>Seus dados ficam vinculados à sua conta.</small></span><span class="settings-status"><i></i> Ativa</span></div>
+          </section>
+          <section class="settings-card">
+            <div class="settings-card-heading"><span class="settings-card-icon"><span class="material-symbols-outlined" aria-hidden="true">palette</span></span><div><h2>Como aparece</h2><p>Preferências visuais deste dispositivo.</p></div></div>
+            <div class="settings-setting-label"><b>Tema</b><small>Escolha o modo de exibição.</small></div>
+            <div class="settings-choice-grid">
+              <button type="button" class="settings-choice ${activeTheme === 'light' ? 'selected' : ''}" data-a="set-theme" data-i="light" aria-pressed="${activeTheme === 'light'}"><span class="settings-choice-preview light-preview"><i></i><i></i><i></i></span><span><b>Claro</b><small>Suave e iluminado</small></span><span class="settings-check material-symbols-outlined" aria-hidden="true">${activeTheme === 'light' ? 'check_circle' : 'radio_button_unchecked'}</span></button>
+              <button type="button" class="settings-choice ${activeTheme === 'dark' ? 'selected' : ''}" data-a="set-theme" data-i="dark" aria-pressed="${activeTheme === 'dark'}"><span class="settings-choice-preview dark-preview"><i></i><i></i><i></i></span><span><b>Escuro</b><small>Menos brilho à noite</small></span><span class="settings-check material-symbols-outlined" aria-hidden="true">${activeTheme === 'dark' ? 'check_circle' : 'radio_button_unchecked'}</span></button>
+            </div>
+            <button class="settings-toggle-row" type="button" data-a="sidebar-mode" aria-pressed="${sidebarCompact}"><span class="settings-toggle-icon material-symbols-outlined" aria-hidden="true">view_sidebar</span><span><b>Barra lateral compacta</b><small>${sidebarCompact ? 'Mostrando apenas os ícones' : 'Mostrando ícones e nomes'}</small></span><span class="settings-switch ${sidebarCompact ? 'on' : ''}" aria-hidden="true"><i></i></span></button>
+          </section>
+        </div>
+      </div>
+    </section>`;
   },
 };
 
@@ -428,15 +430,28 @@ document.onclick = async (e) => {
     const dark = r.dataset.theme !== 'light';
     r.dataset.theme = S.theme = dark ? 'light' : 'dark';
     await save();
+  } else if (a === 'set-theme') {
+    document.documentElement.dataset.theme = S.theme = i;
+    await save('Tema atualizado');
+  } else if (a === 'sidebar-mode') {
+    $('#sidebar-toggle')?.click();
+    render();
+  } else if (a === 'export-data') {
+    const payload = { app: 'LifePlanner', version: 1, exportedAt: new Date().toISOString(), data: S };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lifeplanner-backup-${today}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    $('#toast').textContent = 'Backup exportado';
+  } else if (a === 'import-data') {
+    $('#settings-import-file')?.click();
   } else if (a === 'clear') {
     if (confirmar()) {
       S = { name: S.name, theme: S.theme, tasks: [], events: [], tx: [], habits: [], goals: [] };
       await save('Dados apagados');
-    }
-  } else if (a === 'demo') {
-    if (confirmar()) {
-      S = demo();
-      await save('Demonstração restaurada');
     }
   } else if (a === 'mfa-enroll') {
     const { data, error } = await supabase.auth.mfa.enroll({
@@ -509,9 +524,37 @@ document.onchange = async (e) => {
     sel = value;
     render();
   }
-  if (id === 'name') {
+  if (id === 'name' || id === 'settings-name') {
     S.name = value.trim() || 'você';
     await save('Salvo');
+  }
+  if (id === 'settings-import-file' && e.target.files?.[0]) {
+    try {
+      const imported = JSON.parse(await e.target.files[0].text());
+      const candidate = imported?.data;
+      const keys = ['tasks', 'events', 'tx', 'habits', 'goals'];
+      if (imported?.app !== 'LifePlanner' || !candidate || keys.some(key => !Array.isArray(candidate[key]))) {
+        throw new Error('Esse arquivo não parece ser um backup válido do LifePlanner.');
+      }
+      if (!window.confirm('Importar este backup substituirá os dados atuais do planner. Continuar?')) return;
+      S = {
+        name: typeof candidate.name === 'string' ? candidate.name.slice(0, 60) : 'você',
+        theme: ['light', 'dark'].includes(candidate.theme) ? candidate.theme : null,
+        tasks: candidate.tasks,
+        events: candidate.events,
+        tx: candidate.tx,
+        habits: candidate.habits,
+        goals: candidate.goals,
+      };
+      if (S.theme) document.documentElement.dataset.theme = S.theme;
+      else delete document.documentElement.dataset.theme;
+      const importedSuccessfully = await save('Backup restaurado');
+      if (!importedSuccessfully) return;
+    } catch (error) {
+      $('#toast').textContent = `Não foi possível importar: ${error.message}`;
+    } finally {
+      e.target.value = '';
+    }
   }
 };
 
@@ -520,10 +563,11 @@ async function boot() {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     if (!data.session) {
-      location.replace('/login.html');
+      showGuestMessage();
       return;
     }
-    S = await loadState(demo);
+    accountEmail = data.session.user.email || '';
+    S = await loadState();
     if (S.theme) document.documentElement.dataset.theme = S.theme;
     initSidebar();
     render();
@@ -532,8 +576,16 @@ async function boot() {
   }
 }
 
+function showGuestMessage() {
+  $('#main').innerHTML = `<section class="guest-access">
+    <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+    <div><h1>Você ainda não tem uma conta?</h1><p>Crie sua conta para acessar o Dashboard e salvar seus dados com segurança.</p></div>
+    <a href="/login.html">Criar conta ou entrar</a>
+  </section>`;
+}
+
 supabase.auth.onAuthStateChange((_event, session) => {
-  if (!session) location.replace('/login.html');
+  if (!session) showGuestMessage();
 });
 
 boot();

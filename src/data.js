@@ -18,16 +18,6 @@ function withIds(state) {
   return state;
 }
 
-function readLocalMigration() {
-  const saved = localStorage.getItem('lifeplanner');
-  if (!saved) return null;
-  const parsed = JSON.parse(saved);
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Os dados locais do LifePlanner estão inválidos.');
-  }
-  return parsed;
-}
-
 async function currentUser() {
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
@@ -35,9 +25,8 @@ async function currentUser() {
   return data.user;
 }
 
-export async function loadState(demo) {
+export async function loadState() {
   const user = await currentUser();
-  const local = readLocalMigration();
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('name, theme')
@@ -55,21 +44,6 @@ export async function loadState(demo) {
 
   if (profile) {
     const values = tableResults.map(({ data }) => data || []);
-    const hasData = values.some(rows => rows.length);
-    if (!hasData && local) {
-      const state = withIds({
-        name: profile.name || local.name || 'você',
-        theme: profile.theme ?? local.theme ?? null,
-        tasks: local.tasks || [],
-        events: local.events || [],
-        tx: local.tx || [],
-        habits: local.habits || [],
-        goals: local.goals || [],
-      });
-      await syncState(state, user);
-      localStorage.removeItem('lifeplanner');
-      return state;
-    }
     return {
       name: profile.name || 'você',
       theme: profile.theme,
@@ -82,20 +56,15 @@ export async function loadState(demo) {
   }
 
   const state = withIds({
-    name: local?.name || user.user_metadata?.name || 'você',
-    theme: local?.theme || null,
-    tasks: local?.tasks || [],
-    events: local?.events || [],
-    tx: local?.tx || [],
-    habits: local?.habits || [],
-    goals: local?.goals || [],
+    name: user.user_metadata?.name || 'você',
+    theme: null,
+    tasks: [],
+    events: [],
+    tx: [],
+    habits: [],
+    goals: [],
   });
-  if (!local) {
-    Object.assign(state, withIds(demo()));
-    state.name = user.user_metadata?.name || state.name;
-  }
   await syncState(state, user);
-  localStorage.removeItem('lifeplanner');
   return state;
 }
 

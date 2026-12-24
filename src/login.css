@@ -86,7 +86,7 @@ label { color: #f3d9ff; font-size: 13px; font-weight: 600; }
 .submit:hover { filter: brightness(1.08); }
 .divider { display: flex; align-items: center; gap: 10px; color: #d5bedf; font-size: 10px; margin: 21px 0 13px; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #5c287a; }
-.providers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.providers { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .providers button {
   background: #ffffff0c; color: #f7edfc; border: 1px solid #5c287a;
   border-radius: 13px; padding: 10px 6px; cursor: pointer; font-size: 13px;

@@ -27,7 +27,7 @@ npm run dev
 2. Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 3. Execute `supabase/migrations/001_lifeplanner.sql` no SQL Editor do projeto.
 4. Ative Email/Password em Authentication → Providers.
-5. Para Google ou GitHub, habilite o provedor correspondente e cadastre a URL do app como redirect URL.
+5. Para Google, habilite o provedor e cadastre a URL do app como redirect URL.
 
 O login bloqueia o e-mail por 15 minutos após cinco tentativas inválidas. Os dados ficam isolados por usuário graças às políticas RLS do Supabase.
 
@@ -38,4 +38,4 @@ npm run build
 npm run preview
 ```
 
-Os dados são sincronizados no Supabase. Os dados locais antigos são migrados no primeiro acesso.
+Os dados são sincronizados no Supabase e começam vazios para novas contas.

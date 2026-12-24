@@ -41,6 +41,49 @@ nav button { width: auto; padding: 10px 14px; white-space: nowrap; font-size: 13
 nav button.on { background: #222325; color: white; box-shadow: none; }
 #add { position: static; width: auto; margin: 0; background: #222325; border: 0; padding: 13px 20px; box-shadow: none; white-space: nowrap; }
 main { max-width: none; margin: 0; padding: 32px 0 0; }
+.guest-access {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  max-width: 920px;
+  margin: 40px auto;
+  padding: 24px;
+  border: 1px solid #dedddd;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 2px 3px #24252606;
+}
+.guest-access > .material-symbols-outlined {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: #ede9ff;
+  color: #6748d9;
+  font-size: 31px;
+}
+.guest-access h1 {
+  margin: 0 0 5px;
+  font-size: 24px;
+  letter-spacing: -.8px;
+}
+.guest-access p {
+  margin: 0;
+  color: #68696d;
+  font-size: 14px;
+}
+.guest-access a {
+  padding: 12px 16px;
+  border-radius: 40px;
+  background: #222325;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
 h1 { font-size: clamp(27px, 3.1vw, 42px); line-height: 1.16; letter-spacing: -1.8px; }
 h2 { color: var(--on-surface); }
 .spectra { display: grid; gap: 20px; }
@@ -129,13 +172,17 @@ dialog { background: white; color: #222; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #f1f1f0;
-  color: #55555a;
+  padding: 8px 13px;
+  border: 1px solid #b85ce6;
+  border-radius: 9999px;
+  background: #9828db;
+  color: #fff;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.form-heading button:hover {
+  background: #ad38ed;
 }
 .form-heading button .material-symbols-outlined {
   font-size: 18px;
@@ -149,11 +196,11 @@ dialog.create-dialog {
   width: min(430px, calc(100vw - 28px));
   padding: 0;
   overflow: hidden;
-  border: 0;
+  border: 1px solid #b85ce6;
   border-radius: 24px;
-  background: #fff;
-  color: #232328;
-  box-shadow: 0 24px 80px #17151f4d;
+  background: #240f34;
+  color: #f7edfc;
+  box-shadow: 0 24px 80px #0f0617cc, 0 0 26px #b85ce62b, inset 0 1px 0 #ebb2ff22;
 }
 .create-popup { padding: 22px; }
 .create-popup-heading {
@@ -166,7 +213,7 @@ dialog.create-dialog {
 .create-popup-heading span {
   display: block;
   margin-bottom: 4px;
-  color: #77777c;
+  color: #d5bedf;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -174,7 +221,7 @@ dialog.create-dialog {
 }
 .create-popup-heading h2 {
   margin: 0;
-  color: #232328;
+  color: #f7edfc;
   font-size: 24px;
   letter-spacing: -.8px;
 }
@@ -182,11 +229,15 @@ dialog.create-dialog {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 0;
+  border: 1px solid #b85ce64d;
   border-radius: 50%;
-  background: #f1f1f0;
-  color: #55555a;
+  background: #ebb2ff14;
+  color: #f7edfc;
   cursor: pointer;
+}
+.create-popup-heading button:hover {
+  background: #9828db88;
+  border-color: #ebb2ff88;
 }
 .create-grid {
   display: grid;
@@ -199,10 +250,10 @@ dialog.create-dialog {
   gap: 12px;
   min-height: 74px;
   padding: 14px;
-  border: 1px solid #e7e7e6;
+  border: 1px solid #5c287a;
   border-radius: 16px;
-  background: #fafafa;
-  color: #232328;
+  background: #1d0b2b;
+  color: #f7edfc;
   cursor: pointer;
   text-align: left;
   transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
@@ -212,8 +263,9 @@ dialog.create-dialog {
 }
 .create-option:hover {
   transform: translateY(-2px);
-  border-color: #c9c5db;
-  background: #f4f1ff;
+  border-color: #b85ce6;
+  background: #2e1542;
+  box-shadow: 0 0 16px #b85ce629;
 }
 .create-option .material-symbols-outlined {
   display: grid;
@@ -222,13 +274,40 @@ dialog.create-dialog {
   height: 42px;
   flex: 0 0 auto;
   border-radius: 13px;
-  background: #ede9ff;
-  color: #6748d9;
+  background: #9828db88;
+  color: #fff;
   font-size: 23px;
 }
 .create-option b {
   font-size: 14px;
   line-height: 1.2;
+}
+:root[data-theme="light"] dialog.create-dialog {
+  border-color: #d2b2e3;
+  background: #fff8ff;
+  color: #291435;
+  box-shadow: 0 24px 80px #29143533, 0 0 26px #9828db18;
+}
+:root[data-theme="light"] .create-popup-heading h2,
+:root[data-theme="light"] .create-popup-heading button,
+:root[data-theme="light"] .create-option {
+  color: #291435;
+}
+:root[data-theme="light"] .create-popup-heading span {
+  color: #624b70;
+}
+:root[data-theme="light"] .create-popup-heading button {
+  border-color: #d2b2e3;
+  background: #ead9f3;
+}
+:root[data-theme="light"] .create-option {
+  border-color: #d2b2e3;
+  background: #f1e5f8;
+}
+:root[data-theme="light"] .create-option:hover {
+  border-color: #9828db;
+  background: #ead9f3;
+  box-shadow: 0 0 16px #9828db18;
 }
 @media (max-width: 900px) {
   .app-shell { padding: 16px 18px 64px; }
@@ -249,4 +328,13 @@ dialog.create-dialog {
   .wallet-grid small { font-size: 10px; }
   .spectra-task em { display: none; }
   .create-popup { padding: 18px; }
+  .guest-access {
+    grid-template-columns: auto 1fr;
+    margin: 16px auto;
+    padding: 18px;
+  }
+  .guest-access a {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
 }
